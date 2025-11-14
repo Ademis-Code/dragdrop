@@ -1,0 +1,77 @@
+{% extends "main_templates/base.html" %} {% block content %}
+
+<div class="container">
+  <h1 class="my-5 text-center">Project Management Board</h1>
+
+  <!-- Add Task Form -->
+  <div class="mb-4">
+    <form action="{{ url_for('add_task')}}" method="POST">
+      {{ form.hidden_tag() }}
+      {{ form.taskName(class="form-control", placeholder="Add new task")}}
+      {{ form.submit(class="btn btn-primary mt-3")}}
+    </form>
+  </div>
+
+  <div class="board">
+    <!-- To Do Column -->
+    <div class="board-column" id="to-do" ondrop="drop(event, 'todo')" ondragover="allowDrop(event)">
+      <h4>To Do</h4>
+      {% for task in tasks['todo'] %}
+      <div class="task" id="{{ task.id }}" draggable="true" ondragstart="drag(event)">
+        {{ task.name }}
+        <a href="/delete_task/{{ task.id }}" class="text-white" style="float: right">&times;</a>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- In Progress Column -->
+    <div class="board-column" id="in-progress" ondrop="drop(event, 'in_progress')" ondragover="allowDrop(event)">
+      <h4>In Progress</h4>
+      {% for task in tasks['in_progress'] %}
+      <div class="task" id="{{ task.id }}" draggable="true" ondragstart="drag(event)">
+        {{ task.name }}
+        <a href="/delete_task/{{ task.id }}" class="text-white" style="float: right">&times;</a>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Completed Column -->
+    <div class="board-column" id="completed" ondrop="drop(event, 'completed')" ondragover="allowDrop(event)">
+      <h4>Completed</h4>
+      {% for task in tasks['completed'] %}
+      <div class="task" id="{{ task.id }}" draggable="true" ondragstart="drag(event)">
+        {{ task.name }}
+        <a href="/delete_task/{{ task.id }}" class="text-white" style="float: right">&times;</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <a href="{{ url_for('logout')}}" class="btn btn-outline-danger btn-md">Logout</a>
+  </div>
+</div>
+
+<!-- JavaScript for Drag and Drop -->
+<script>
+  // Allow drop function
+  function allowDrop(event) {
+    event.preventDefault();
+  }
+
+  // Drag function
+  function drag(event) {
+    event.dataTransfer.setData("text", event.target.id);
+  }
+
+  // Drop function
+  function drop(event, newStatus) {
+    event.preventDefault();
+    var data = event.dataTransfer.getData("text");
+    var draggedElement = document.getElementById(data);
+
+    // Move task via URL update (using Flask route)
+    window.location.href = `/move_task/${data}/${newStatus}`;
+  }
+</script>
+{% include "main_templates/components/modal.html" %} {% endblock content %}
