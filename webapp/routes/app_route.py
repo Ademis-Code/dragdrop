@@ -1,59 +1,79 @@
-from flask import render_template, request, redirect, url_for, session
-import uuid
-from webapp import app
+from flask import render_template, request, jsonify, session
 from webapp.forms.app_form import TaskForm
-from flask_login import login_required
+from webapp import app
+import uuid
 
-@login_required
-def get_tasks():
-    if 'tasks' not in session:
-        session['tasks'] = {'todo': [], 'in_progress': [], 'completed': []}
-    return session['tasks']
+INITIAL_BOARD = {
+    'todo': [
+        {'id': str(uuid.uuid4()), 'title': 'Task 1: Selesaikan Proyek Kanban', 'description': 'Buat implementasi Flask+Bootstrap+AJAX.'},
+    ],
+    'in_progress': [
+        {'id': str(uuid.uuid4()), 'title': 'Task 2: Desain Tampilan', 'description': 'Pastikan responsif dengan Bootstrap.'},
+    ],
+    'done': []
+}
 
 @app.route('/')
-@login_required
 def index():
-    form=TaskForm()
-    tasks = get_tasks()
-    return render_template('main_templates/index.html', tasks=tasks,form=form)
+    form = TaskForm()
+    if 'board' not in session:
+        session['board'] = INITIAL_BOARD
+    return render_template('main_templates/index.html', board=session['board'], form=form)
 
 @app.route('/add_task', methods=['POST'])
-@login_required
 def add_task():
-    form=TaskForm()
-    task_name = form.taskName.data
-
+    form = TaskForm()
+    title = form.title.data
+    description = form.description.data
     if form.validate_on_submit():
-        task_id = str(uuid.uuid4())  # Generate unique ID for task
-        task = {'id': task_id, 'name': task_name}
-        tasks = get_tasks()
-        tasks['todo'].append(task)
+        if 'board' in session:
+            new_task = {
+                'id': str(uuid.uuid4()),
+                'title': title,
+                'description': description
+            }
+            session['board']['todo'].append(new_task)
+            session.modified = True 
+            return jsonify({'success': True, 'task': new_task, 'status_col': 'todo'}), 200
+    return jsonify({'success': False, 'message': 'Gagal menambahkan task (Session error).'}), 400
+
+@app.route('/update_task_status', methods=['POST'])
+def update_task_status():
+    task_id = request.form.get('task_id')
+    new_status = request.form.get('new_status')
+    if not task_id or new_status not in session['board']:
+        return jsonify({'success': False, 'message': 'Data tidak valid'}), 400
+    board = session['board']
+    found = False
+    for status, tasks in board.items():
+        for i, task in enumerate(tasks):
+            if task['id'] == task_id:
+                moved_task = board[status].pop(i)
+                board[new_status].append(moved_task)
+                found = True
+                break
+        if found:
+            break
+    if found:
         session.modified = True
-    return redirect(url_for('index'))
+        return jsonify({'success': True}), 200
+    return jsonify({'success': False, 'message': 'Task tidak ditemukan'}), 404
 
-@app.route('/move_task/<task_id>/<new_status>')
-@login_required
-def move_task(task_id, new_status):
-    tasks = get_tasks()
-    for status in tasks:
-        task = next((t for t in tasks[status] if t['id'] == task_id), None)
-        if task:
-            tasks[status].remove(task)
-            tasks[new_status].append(task)
-            session.modified = True
-            break
-
-    return redirect(url_for('index'))
-
-@app.route('/delete_task/<task_id>')
-@login_required
+@app.route('/delete_task/<task_id>', methods=['POST'])
 def delete_task(task_id):
-    tasks = get_tasks()
-    for status in tasks:
-        task = next((t for t in tasks[status] if t['id'] == task_id), None)
-        if task:
-            tasks[status].remove(task)
-            session.modified = True
-            break
-
-    return redirect(url_for('index'))
+    if 'board' not in session:
+        return jsonify({'success': False, 'message': 'Board tidak ditemukan'}), 404
+    board = session['board']
+    found = False
+    for status, tasks in board.items():
+        for i, task in enumerate(tasks):
+            if task['id'] == task_id:
+                board[status].pop(i)
+                found = True
+                break
+        if found:
+            break  
+    if found:
+        session.modified = True
+        return jsonify({'success': True}), 200
+    return jsonify({'success': False, 'message': 'Task tidak ditemukan'}), 404

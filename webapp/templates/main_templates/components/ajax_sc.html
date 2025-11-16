@@ -1,0 +1,127 @@
+<script>
+  function initSortable() {
+      $(".kanban-col").sortable({
+          connectWith: ".kanban-col", 
+          placeholder: "placeholder", 
+          cursor: "move",
+          receive: function(event, ui) {
+              
+              const taskCard = ui.item;
+              const taskId = taskCard.data('id');
+              // Kolom tempat item diletakkan
+              const newStatus = $(this).data('status'); 
+              
+              // AJAX UNTUK UPDATE STATUS (DRAG & DROP)
+              $.ajax({
+                  url: '/update_task_status',
+                  type: 'POST',
+                  data: {
+                      task_id: taskId,
+                      new_status: newStatus
+                  },
+                  success: function(response) {
+                      if (response.success) {
+                          console.log('Status task berhasil diperbarui.');
+                          taskCard.data('status', newStatus);
+                      } else {
+                          alert('Gagal memperbarui status task: ' + response.message);
+                          $(ui.sender).sortable('cancel'); // Rollback
+                      }
+                  },
+                  error: function(xhr) {
+                      alert('Error koneksi saat memperbarui status.');
+                      $(ui.sender).sortable('cancel'); // Rollback
+                  }
+              });
+          }
+      }).disableSelection();
+  }
+
+  $(document).ready(function() {
+      initSortable();
+      $('#addTaskForm').on('submit', function(e) {
+          e.preventDefault(); 
+          
+          const form = $(this)[0];
+          const $serverError = $('#server-error-message');
+
+          // Validasi
+          if (!form.checkValidity()) {
+              $(form).find(':invalid').addClass('is-invalid');
+              $serverError.addClass('d-none');
+              return;
+          }
+          
+          $serverError.addClass('d-none'); 
+          const formData = $(this).serialize();
+          
+          $.ajax({
+              url: '/add_task',
+              type: 'POST',
+              data: formData,
+              success: function(response) {
+                  if (response.success) {
+                      bootstrap.Modal.getInstance(document.getElementById('addTaskModal')).hide();
+                      form.reset(); 
+                      $(form).find('.is-invalid').removeClass('is-invalid');
+                      const taskHTML = `
+                          <div class="kanban-card list-group-item" data-id="${response.task.id}" data-status="${response.status_col}">
+                              <div class="d-flex justify-content-between align-items-start">
+                                  <h6 class="mb-1">${response.task.title}</h6>
+                                  <button class="btn btn-sm btn-danger delete-btn" data-id="${response.task.id}">
+                                      &times;
+                                  </button>
+                              </div>
+                              <p class="text-muted mb-1">${response.task.description}</p>
+                          </div>`;
+
+                      $('#todo').append(taskHTML);
+                  } else {
+                      $serverError.text(response.message).removeClass('d-none');
+                  }
+              },
+              error: function(xhr) {
+                  let errorMessage = 'Error koneksi server.';
+                  if (xhr.responseJSON && xhr.responseJSON.message) {
+                      errorMessage = xhr.responseJSON.message;
+                  }
+                  $serverError.text(errorMessage).removeClass('d-none');
+              }
+          });
+      });
+
+      let taskIdToDelete = null;
+
+      $(document).on('click', '.delete-btn', function() {
+          taskIdToDelete = $(this).data('id');
+          const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+          deleteModal.show();
+      });
+
+      $('#confirmDeleteBtn').on('click', function() {
+          if (taskIdToDelete) {
+              $.ajax({
+                  url: '/delete_task/' + taskIdToDelete,
+                  type: 'POST',
+                  success: function(response) {
+                      if (response.success) {
+                          $('.kanban-card[data-id="' + taskIdToDelete + '"]').remove();
+                          bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal')).hide();
+                      } else {
+                          alert('Gagal menghapus task.');
+                      }
+                  },
+                  error: function() {
+                      alert('Error koneksi server saat menghapus task.');
+                  }
+              });
+          }
+      });
+
+      $('#addTaskModal').on('hidden.bs.modal', function () {
+          $('#addTaskForm')[0].reset();
+          $('#server-error-message').addClass('d-none');
+          $('#addTaskForm').find('.is-invalid').removeClass('is-invalid');
+      });
+  });
+</script>

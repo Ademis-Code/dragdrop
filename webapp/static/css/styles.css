@@ -1,0 +1,27 @@
+.kanban-col {
+  background-color: #f8f9fa; /* Warna latar belakang kolom */
+  border-radius: 0.5rem;
+  padding: 15px;
+  min-height: 400px; /* Tinggi minimum kolom */
+  margin-bottom: 20px;
+}
+.kanban-card {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 0.25rem;
+  cursor: move; /* Indikasi bahwa item dapat dipindahkan */
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+.kanban-card:hover {
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+/* Style untuk penanda posisi saat drag */
+.placeholder {
+  border: 2px dashed #007bff;
+  background-color: #e9ecef;
+  height: 50px;
+  margin-bottom: 10px;
+  border-radius: 0.25rem;
+}

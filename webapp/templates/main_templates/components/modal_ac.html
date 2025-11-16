@@ -1,0 +1,42 @@
+<div class="modal fade" id="addTaskModal" tabindex="-1" aria-labelledby="addTaskModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addTaskModalLabel">Tambah Task Baru</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="server-error-message" class="alert alert-danger d-none" role="alert"></div>
+        <form id="addTaskForm" method="POST" action="/add_task" class="needs-validation" novalidate>
+          {{ form.csrf_token }}
+          <div class="mb-3">
+            <label for="{{ form.title.id }}" class="form-label">{{ form.title.label }}</label>
+            {{ form.title(class="form-control", id="taskTitle") }}
+            <div class="invalid-feedback" id="title-feedback">Judul task harus diisi.</div>
+          </div>
+          <div class="mb-3">
+            <label for="{{ form.description.id }}" class="form-label">{{ form.description.label }}</label>
+            {{ form.description(class="form-control", id="taskDescription") }}
+          </div>
+          {{ form.submit(class="btn btn-primary")}}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteConfirmModalLabel">Konfirmasi Hapus</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Apakah Anda yakin ingin menghapus task ini?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Hapus</button>
+      </div>
+    </div>
+  </div>
+</div>
