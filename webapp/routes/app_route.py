@@ -1,4 +1,5 @@
 from flask import render_template, request, jsonify, session
+from flask_login import login_required
 from webapp.forms.app_form import TaskForm
 from webapp import app
 import uuid
@@ -14,6 +15,7 @@ INITIAL_BOARD = {
 }
 
 @app.route('/')
+@login_required
 def index():
     form = TaskForm()
     if 'board' not in session:
@@ -21,6 +23,7 @@ def index():
     return render_template('main_templates/index.html', board=session['board'], form=form)
 
 @app.route('/add_task', methods=['POST'])
+@login_required
 def add_task():
     form = TaskForm()
     title = form.title.data
@@ -38,6 +41,7 @@ def add_task():
     return jsonify({'success': False, 'message': 'Gagal menambahkan task (Session error).'}), 400
 
 @app.route('/update_task_status', methods=['POST'])
+@login_required
 def update_task_status():
     task_id = request.form.get('task_id')
     new_status = request.form.get('new_status')
@@ -60,6 +64,7 @@ def update_task_status():
     return jsonify({'success': False, 'message': 'Task tidak ditemukan'}), 404
 
 @app.route('/delete_task/<task_id>', methods=['POST'])
+@login_required
 def delete_task(task_id):
     if 'board' not in session:
         return jsonify({'success': False, 'message': 'Board tidak ditemukan'}), 404
